@@ -173,3 +173,194 @@ def ve_sai_so_hoi_tu(sai_so, dung_sai, duong_dan_luu):
     plt.close(fig)
 
     return duong_dan_luu
+
+
+def ve_so_sanh_theo_buoc_lap(
+    danh_sach_ket_qua,
+    dung_sai,
+    tieu_de,
+    duong_dan_luu,
+    dung_log_tu_nhien=False,
+):
+    """Vẽ so sánh sai số ||u_k - u*||_2 theo số bước lặp k của nhiều thuật toán.
+
+    Tham số đầu vào:
+        danh_sach_ket_qua: Danh sách các từ điển, mỗi phần tử đại diện cho một đường vẽ:
+            - "nhan": chuỗi chú giải hiển thị trong legend
+            - "sai_so": mảng NumPy 1 chiều chứa ||u_k - u*||_2
+            - "mau" (tùy chọn): màu đường vẽ
+            - "kieu_duong" (tùy chọn): kiểu nét vẽ ("-", "--", "-.", ":")
+        dung_sai: Ngưỡng dung sai dừng (vẽ thành đường nằm ngang tham chiếu).
+        tieu_de: Tiêu đề tiếng Việt của biểu đồ.
+        duong_dan_luu: Đường dẫn file ảnh đầu ra.
+        dung_log_tu_nhien: Nếu True thì vẽ ln(||u_k - u*||_2) trên trục tuyến tính;
+            nếu False thì vẽ ||u_k - u*||_2 trên trục log cơ số 10 (semilogy).
+
+    Giá trị trả về:
+        Đối tượng Path trỏ tới file ảnh đã lưu.
+    """
+    duong_dan_luu = Path(duong_dan_luu)
+    duong_dan_luu.parent.mkdir(parents=True, exist_ok=True)
+
+    mau_mac_dinh = ["tab:blue", "tab:red", "tab:green", "tab:purple"]
+    kieu_mac_dinh = ["-", "--", "-.", ":"]
+
+    fig, ax = plt.subplots(figsize=(8.2, 5.2))
+
+    for chi_so, muc in enumerate(danh_sach_ket_qua):
+        sai_so = np.asarray(muc["sai_so"], dtype=float)
+        sai_so_an_toan = np.maximum(sai_so, 1e-16)
+        truc_buoc_lap = np.arange(len(sai_so_an_toan))
+
+        mau = muc.get("mau", mau_mac_dinh[chi_so % len(mau_mac_dinh)])
+        kieu_duong = muc.get("kieu_duong", kieu_mac_dinh[chi_so % len(kieu_mac_dinh)])
+
+        if dung_log_tu_nhien:
+            ax.plot(
+                truc_buoc_lap,
+                np.log(sai_so_an_toan),
+                color=mau,
+                linestyle=kieu_duong,
+                linewidth=1.8,
+                label=muc["nhan"],
+            )
+        else:
+            ax.semilogy(
+                truc_buoc_lap,
+                sai_so_an_toan,
+                color=mau,
+                linestyle=kieu_duong,
+                linewidth=1.8,
+                label=muc["nhan"],
+            )
+
+    # Vẽ đường ngang biểu diễn ngưỡng dung sai dừng
+    if dung_sai is not None and dung_sai > 0.0:
+        if dung_log_tu_nhien:
+            ax.axhline(
+                y=float(np.log(dung_sai)),
+                color="black",
+                linestyle=":",
+                linewidth=1.2,
+                label=f"Ngưỡng dung sai ({dung_sai:.0e})",
+            )
+        else:
+            ax.axhline(
+                y=dung_sai,
+                color="black",
+                linestyle=":",
+                linewidth=1.2,
+                label=f"Ngưỡng dung sai ({dung_sai:.0e})",
+            )
+
+    ax.set_xlabel(r"Số bước lặp $k$", fontsize=12)
+    if dung_log_tu_nhien:
+        ax.set_ylabel(r"$\ln(\|u_k - u^*\|_2)$", fontsize=12)
+    else:
+        ax.set_ylabel(r"Sai số số học $\|u_k - u^*\|_2$", fontsize=12)
+
+    ax.set_title(tieu_de, fontsize=12.5)
+    ax.grid(True, which="both", linestyle="--", alpha=0.4)
+    ax.legend(loc="upper right", framealpha=0.95)
+
+    fig.tight_layout()
+    fig.savefig(duong_dan_luu, dpi=200)
+    plt.close(fig)
+
+    return duong_dan_luu
+
+
+def ve_so_sanh_theo_thoi_gian(
+    danh_sach_ket_qua,
+    dung_sai,
+    tieu_de,
+    duong_dan_luu,
+    dung_log_tu_nhien=False,
+):
+    """Vẽ so sánh sai số ||u_k - u*||_2 theo thời gian CPU (giây) của nhiều thuật toán.
+
+    Tham số đầu vào:
+        danh_sach_ket_qua: Danh sách các từ điển, mỗi phần tử đại diện cho một đường vẽ:
+            - "nhan": chuỗi chú giải hiển thị trong legend
+            - "sai_so": mảng NumPy 1 chiều chứa ||u_k - u*||_2
+            - "thoi_gian_lich_su": mảng NumPy 1 chiều lưu thời gian CPU (giây) tại mỗi bước
+            - "mau" (tùy chọn): màu đường vẽ
+            - "kieu_duong" (tùy chọn): kiểu nét vẽ ("-", "--", "-.", ":")
+        dung_sai: Ngưỡng dung sai dừng (vẽ thành đường nằm ngang tham chiếu).
+        tieu_de: Tiêu đề tiếng Việt của biểu đồ.
+        duong_dan_luu: Đường dẫn file ảnh đầu ra.
+        dung_log_tu_nhien: Nếu True thì vẽ ln(||u_k - u*||_2) trên trục tuyến tính;
+            nếu False thì vẽ ||u_k - u*||_2 trên trục log cơ số 10 (semilogy).
+
+    Giá trị trả về:
+        Đối tượng Path trỏ tới file ảnh đã lưu.
+    """
+    duong_dan_luu = Path(duong_dan_luu)
+    duong_dan_luu.parent.mkdir(parents=True, exist_ok=True)
+
+    mau_mac_dinh = ["tab:blue", "tab:red", "tab:green", "tab:purple"]
+    kieu_mac_dinh = ["-", "--", "-.", ":"]
+
+    fig, ax = plt.subplots(figsize=(8.2, 5.2))
+
+    for chi_so, muc in enumerate(danh_sach_ket_qua):
+        sai_so = np.asarray(muc["sai_so"], dtype=float)
+        sai_so_an_toan = np.maximum(sai_so, 1e-16)
+        thoi_gian = np.asarray(muc["thoi_gian_lich_su"], dtype=float)
+
+        mau = muc.get("mau", mau_mac_dinh[chi_so % len(mau_mac_dinh)])
+        kieu_duong = muc.get("kieu_duong", kieu_mac_dinh[chi_so % len(kieu_mac_dinh)])
+
+        if dung_log_tu_nhien:
+            ax.plot(
+                thoi_gian,
+                np.log(sai_so_an_toan),
+                color=mau,
+                linestyle=kieu_duong,
+                linewidth=1.8,
+                label=muc["nhan"],
+            )
+        else:
+            ax.semilogy(
+                thoi_gian,
+                sai_so_an_toan,
+                color=mau,
+                linestyle=kieu_duong,
+                linewidth=1.8,
+                label=muc["nhan"],
+            )
+
+    # Vẽ đường ngang biểu diễn ngưỡng dung sai dừng
+    if dung_sai is not None and dung_sai > 0.0:
+        if dung_log_tu_nhien:
+            ax.axhline(
+                y=float(np.log(dung_sai)),
+                color="black",
+                linestyle=":",
+                linewidth=1.2,
+                label=f"Ngưỡng dung sai ({dung_sai:.0e})",
+            )
+        else:
+            ax.axhline(
+                y=dung_sai,
+                color="black",
+                linestyle=":",
+                linewidth=1.2,
+                label=f"Ngưỡng dung sai ({dung_sai:.0e})",
+            )
+
+    ax.set_xlabel("Thời gian CPU (giây)", fontsize=12)
+    if dung_log_tu_nhien:
+        ax.set_ylabel(r"$\ln(\|u_k - u^*\|_2)$", fontsize=12)
+    else:
+        ax.set_ylabel(r"Sai số số học $\|u_k - u^*\|_2$", fontsize=12)
+
+    ax.set_title(tieu_de, fontsize=12.5)
+    ax.grid(True, which="both", linestyle="--", alpha=0.4)
+    ax.legend(loc="upper right", framealpha=0.95)
+
+    fig.tight_layout()
+    fig.savefig(duong_dan_luu, dpi=200)
+    plt.close(fig)
+
+    return duong_dan_luu

@@ -38,6 +38,7 @@ def thuat_toan_frank_wolfe_mot_huong(
     dung_sai=1e-9,
     u_star=None,
     nguong_khong=1e-15,
+    luu_quy_dao=True,
 ):
     """Chạy Thuật toán 1 (Frank-Wolfe một hướng) cho bài toán VI(G, U).
 
@@ -62,6 +63,9 @@ def thuat_toan_frank_wolfe_mot_huong(
               của bài báo (d_k = 0 ở Bước 1, G(v_k) = 0 ở Bước 2, hoặc đạt
               số bước lặp tối đa).
         nguong_khong: Ngưỡng số học nhỏ để nhận biết giá trị bằng 0 trong dấu phẩy động.
+        luu_quy_dao: Nếu True thì lưu toàn bộ các điểm lặp u_0, ..., u_k vào mảng "quy_dao".
+            Nếu False thì không lưu quỹ đạo và trả về "quy_dao": None để tiết kiệm bộ nhớ
+            khi chạy bài toán nhiều chiều với nhiều bước lặp.
 
     Giá trị trả về:
         Từ điển (dict) gồm các khóa:
@@ -71,7 +75,8 @@ def thuat_toan_frank_wolfe_mot_huong(
             - "ly_do_dung": mô tả lý do dừng thuật toán bằng tiếng Việt
             - "loai_tieu_chuan_dung": cho biết dừng theo tiêu chuẩn tổng quát hay tham chiếu
             - "thoi_gian_cpu": thời gian thực thi CPU (giây)
-            - "quy_dao": mảng NumPy chứa toàn bộ các điểm lặp u_0, u_1, ..., u_k
+            - "thoi_gian_lich_su": mảng NumPy lưu thời gian CPU tích lũy tại mỗi bước lặp
+            - "quy_dao": mảng NumPy chứa các điểm lặp u_0, ..., u_k (hoặc None nếu luu_quy_dao=False)
             - "sai_so": mảng NumPy chứa ||u_j - u*||_2 (hoặc None nếu không truyền u_star)
             - "sai_so_cuoi": sai số cuối cùng (hoặc None nếu không truyền u_star)
     """
@@ -100,11 +105,18 @@ def thuat_toan_frank_wolfe_mot_huong(
     co_nghiem_tham_chieu = u_star is not None
     u_tham_chieu = np.array(u_star, dtype=float, copy=True) if co_nghiem_tham_chieu else None
 
-    quy_dao = [u_k.copy()]
+    if luu_quy_dao:
+        quy_dao = [u_k.copy()]
+    else:
+        quy_dao = None
+
     danh_sach_sai_so = []
     if co_nghiem_tham_chieu:
         sai_so_ban_dau = float(np.linalg.norm(u_k - u_tham_chieu))
         danh_sach_sai_so.append(sai_so_ban_dau)
+
+    # Danh sách lưu thời gian CPU tích lũy tại từng bước lặp (bắt đầu từ 0.0 giây ở k = 0)
+    thoi_gian_lich_su = [0.0]
 
     # Các biến theo dõi trạng thái dừng của thuật toán
     so_buoc_lap = 0
@@ -112,8 +124,8 @@ def thuat_toan_frank_wolfe_mot_huong(
     loai_tieu_chuan_dung = "Tổng quát (đạt số bước lặp tối đa)"
     ly_do_dung = f"Đã đạt số bước lặp tối đa ({so_buoc_toi_da}) nhưng chưa đạt dung sai."
 
-    # Bắt đầu đo thời gian CPU của vòng lặp tối ưu
-    thoi_diem_bat_dau = time.process_time()
+    # Bắt đầu đo thời gian thực (perf_counter) của vòng lặp tối ưu
+    thoi_diem_bat_dau = time.perf_counter()
 
     # Nếu điểm đầu u_0 đã thỏa mãn tiêu chuẩn dừng tham chiếu thì dừng ngay
     if co_nghiem_tham_chieu and danh_sach_sai_so[0] <= dung_sai:
@@ -170,7 +182,9 @@ def thuat_toan_frank_wolfe_mot_huong(
             if chuan_g <= nguong_khong:
                 u_k = phep_chieu_U(v_k)
                 so_buoc_lap = k + 1
-                quy_dao.append(u_k.copy())
+                if luu_quy_dao:
+                    quy_dao.append(u_k.copy())
+                thoi_gian_lich_su.append(time.perf_counter() - thoi_diem_bat_dau)
                 if co_nghiem_tham_chieu:
                     danh_sach_sai_so.append(float(np.linalg.norm(u_k - u_tham_chieu)))
                 hoi_tu = True
@@ -197,7 +211,9 @@ def thuat_toan_frank_wolfe_mot_huong(
             # Cập nhật nghiệm mới và lưu lịch sử
             u_k = u_tiep
             so_buoc_lap = k + 1
-            quy_dao.append(u_k.copy())
+            if luu_quy_dao:
+                quy_dao.append(u_k.copy())
+            thoi_gian_lich_su.append(time.perf_counter() - thoi_diem_bat_dau)
 
             # Tiêu chuẩn dừng tham chiếu cho Ví dụ 4.1 (chỉ dùng khi biết trước u*)
             if co_nghiem_tham_chieu:
@@ -212,8 +228,9 @@ def thuat_toan_frank_wolfe_mot_huong(
                     )
                     break
 
-    thoi_gian_cpu = time.process_time() - thoi_diem_bat_dau
+    thoi_gian_cpu = time.perf_counter() - thoi_diem_bat_dau
 
+    mang_quy_dao = np.array(quy_dao, dtype=float) if luu_quy_dao else None
     mang_sai_so = np.array(danh_sach_sai_so, dtype=float) if co_nghiem_tham_chieu else None
     sai_so_cuoi = float(danh_sach_sai_so[-1]) if co_nghiem_tham_chieu else None
 
@@ -224,7 +241,8 @@ def thuat_toan_frank_wolfe_mot_huong(
         "ly_do_dung": ly_do_dung,
         "loai_tieu_chuan_dung": loai_tieu_chuan_dung,
         "thoi_gian_cpu": thoi_gian_cpu,
-        "quy_dao": np.array(quy_dao, dtype=float),
+        "thoi_gian_lich_su": np.array(thoi_gian_lich_su, dtype=float),
+        "quy_dao": mang_quy_dao,
         "sai_so": mang_sai_so,
         "sai_so_cuoi": sai_so_cuoi,
     }
