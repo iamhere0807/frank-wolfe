@@ -1,0 +1,14 @@
+
+# Môi trường Python
+.venv/
+
+# Cache Python và kiểm thử
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+# Notebook
+.ipynb_checkpoints/
+
+# Tài liệu nghiên cứu có bản quyền
+docs/*.pdf

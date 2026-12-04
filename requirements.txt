@@ -1,0 +1,8 @@
+# Tính toán số với mảng và ma trận
+numpy>=1.26.0
+
+# Vẽ biểu đồ trực quan hóa kết quả
+matplotlib>=3.8.0
+
+# Chạy kiểm thử tự động
+pytest>=8.0.0
