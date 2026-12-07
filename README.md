@@ -108,7 +108,7 @@ python experiments/run_sensitivity_4_5.py
 Tạo một notebook mới trên Google Colab và chạy lần lượt các ô lệnh sau:
 
 ```python
-!git clone <URL_REPOSITORY_CUA_BAN> frank-wolfe
+!git clone <URL_REPOSITORY> frank-wolfe
 %cd frank-wolfe
 !pip install -q -r requirements.txt
 !pytest -v
