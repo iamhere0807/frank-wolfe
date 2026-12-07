@@ -181,6 +181,7 @@ def ve_so_sanh_theo_buoc_lap(
     tieu_de,
     duong_dan_luu,
     dung_log_tu_nhien=False,
+    vi_tri_chu_giai="best",
 ):
     """Vẽ so sánh sai số ||u_k - u*||_2 theo số bước lặp k của nhiều thuật toán.
 
@@ -261,7 +262,7 @@ def ve_so_sanh_theo_buoc_lap(
 
     ax.set_title(tieu_de, fontsize=12.5)
     ax.grid(True, which="both", linestyle="--", alpha=0.4)
-    ax.legend(loc="upper right", framealpha=0.95)
+    ax.legend(loc=vi_tri_chu_giai, fontsize=9.5, framealpha=0.92)
 
     fig.tight_layout()
     fig.savefig(duong_dan_luu, dpi=200)
@@ -276,6 +277,7 @@ def ve_so_sanh_theo_thoi_gian(
     tieu_de,
     duong_dan_luu,
     dung_log_tu_nhien=False,
+    vi_tri_chu_giai="best",
 ):
     """Vẽ so sánh sai số ||u_k - u*||_2 theo thời gian CPU (giây) của nhiều thuật toán.
 
@@ -349,7 +351,7 @@ def ve_so_sanh_theo_thoi_gian(
                 label=f"Ngưỡng dung sai ({dung_sai:.0e})",
             )
 
-    ax.set_xlabel("Thời gian CPU (giây)", fontsize=12)
+    ax.set_xlabel("Thời gian thực (giây)", fontsize=12)
     if dung_log_tu_nhien:
         ax.set_ylabel(r"$\ln(\|u_k - u^*\|_2)$", fontsize=12)
     else:
@@ -357,7 +359,7 @@ def ve_so_sanh_theo_thoi_gian(
 
     ax.set_title(tieu_de, fontsize=12.5)
     ax.grid(True, which="both", linestyle="--", alpha=0.4)
-    ax.legend(loc="upper right", framealpha=0.95)
+    ax.legend(loc=vi_tri_chu_giai, fontsize=9.5, framealpha=0.92)
 
     fig.tight_layout()
     fig.savefig(duong_dan_luu, dpi=200)

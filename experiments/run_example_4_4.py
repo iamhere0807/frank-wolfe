@@ -1,15 +1,12 @@
-"""Chạy thực nghiệm so sánh Thuật toán 1 và Thuật toán 2 trên Ví dụ 4.4.
+"""Chạy thực nghiệm đầy đủ Ví dụ 4.4: Thuật toán 1, Thuật toán 2, Yan Alg. 3.1 và Yan Alg. 3.2.
 
-Chương trình tái lập phần so sánh giữa Thuật toán 1 và Thuật toán 2 trong
-Mục 4, Ví dụ 4.4 (Bảng 3 và Hình 6, 7 của bài báo — bài toán giả đơn điệu):
-    - Số chiều n = 1000, seed cố định = 42
-    - Dung sai dừng tham chiếu: ||u_k - u*||_2 <= 1e-6 (khớp Bảng 3 và Hình 6, 7)
-    - Số bước lặp tối đa: 500000, luu_quy_dao = False
+Tái lập Mục 4, Ví dụ 4.4 (Bảng 3, Hình 6 và Hình 7 — bài toán giả đơn điệu) của bài báo:
+    - Số chiều n = 1000, seed cố định = 42, dung sai = 1e-6, tối đa 500000 bước
     - Thuật toán 1: gamma = 1.0
     - Thuật toán 2: gamma = 1.0, K = 5, tau = 0.9, delta = 1e-3
-    - Lưu 2 biểu đồ dùng log tự nhiên ln(||u_k - u*||_2) vào thư mục results/:
-        + results/example_4_4_n1000_iter.png
-        + results/example_4_4_n1000_time.png
+    - Yan Alg. 3.1 (Inertial Subgradient EG): tau = 0.2, l = 0.7, mu = 0.91, theta_bar = 0.6, rho_k = 1/(20k+5)
+    - Yan Alg. 3.2 (Inertial Tseng's EG):     tau = 0.2, l = 0.1, mu = 0.70, theta_bar = 0.6, rho_k = 1/(20k+5)
+    - Lưu Hình 6 (theo bước lặp) và Hình 7 (theo thời gian) ở thang log tự nhiên vào results/.
 """
 
 import os
@@ -21,12 +18,12 @@ import sys
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
-# Thêm thư mục gốc của project vào sys.path để chạy trực tiếp được bằng lệnh:
-#     python experiments/run_example_4_4.py
 THU_MUC_GOC = Path(__file__).resolve().parent.parent
 if str(THU_MUC_GOC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_GOC))
 
+from src.algorithms.baselines.inertial_subgradient_eg import thuat_toan_yan_subgradient_eg
+from src.algorithms.baselines.inertial_tseng_eg import thuat_toan_yan_tseng_eg
 from src.algorithms.direction_enhanced_fw import thuat_toan_frank_wolfe_tang_cuong_huong
 from src.algorithms.one_direction_fw import thuat_toan_frank_wolfe_mot_huong
 from src.problems.example_4_4 import lay_du_lieu_vi_du_4_4
@@ -34,12 +31,12 @@ from src.utils.plotting import ve_so_sanh_theo_buoc_lap, ve_so_sanh_theo_thoi_gi
 
 
 def main():
-    """Chạy Ví dụ 4.4 (n = 1000), in bảng so sánh tiếng Việt và lưu 2 đồ thị log tự nhiên."""
+    """Chạy đầy đủ 4 thuật toán cho Ví dụ 4.4 (n = 1000), in bảng kết quả và lưu Hình 6, 7."""
     n = 1000
     seed = 42
     gamma = 1.0
     K = 5
-    tau = 0.9
+    tau_fw = 0.9
     delta = 1e-3
     dung_sai = 1e-6
     so_buoc_toi_da = 500000
@@ -47,7 +44,8 @@ def main():
     print(f"Đang khởi tạo dữ liệu Ví dụ 4.4 (n = {n}, seed = {seed})...")
     bai_toan = lay_du_lieu_vi_du_4_4(n=n, seed=seed)
 
-    # Chạy Thuật toán 1 (Frank-Wolfe một hướng)
+    # 1. Thuật toán 1
+    print("Đang chạy Thuật toán 1...")
     kq1 = thuat_toan_frank_wolfe_mot_huong(
         bai_toan=bai_toan,
         u0=bai_toan["u0"],
@@ -58,13 +56,14 @@ def main():
         luu_quy_dao=False,
     )
 
-    # Chạy Thuật toán 2 (Frank-Wolfe tăng cường hướng)
+    # 2. Thuật toán 2
+    print("Đang chạy Thuật toán 2...")
     kq2 = thuat_toan_frank_wolfe_tang_cuong_huong(
         bai_toan=bai_toan,
         u0=bai_toan["u0"],
         gamma=gamma,
         K=K,
-        tau=tau,
+        tau=tau_fw,
         delta=delta,
         so_buoc_toi_da=so_buoc_toi_da,
         dung_sai=dung_sai,
@@ -72,32 +71,68 @@ def main():
         luu_quy_dao=False,
     )
 
-    trang_thai_1 = "ĐÃ HỘI TỤ" if kq1["hoi_tu"] else "CHƯA HỘI TỤ"
-    trang_thai_2 = "ĐÃ HỘI TỤ" if kq2["hoi_tu"] else "CHƯA HỘI TỤ"
+    # 3. Thuật toán 3.1 của Yan (Inertial Subgradient EG)
+    print("Đang chạy Thuật toán 3.1 của Yan (Inertial Subgradient EG)...")
+    kq_yan1 = thuat_toan_yan_subgradient_eg(
+        bai_toan=bai_toan,
+        u0=bai_toan["u0"],
+        tau=0.2,
+        l=0.7,
+        mu=0.91,
+        theta_bar=0.6,
+        he_so_rho=20.0,
+        so_buoc_toi_da=so_buoc_toi_da,
+        dung_sai=dung_sai,
+        u_star=bai_toan["u_star"],
+        luu_quy_dao=False,
+        in_tien_do=20000,
+    )
 
-    print("=" * 84)
-    print("KẾT QUẢ THỰC NGHIỆM — VÍ DỤ 4.4 (n = 1000) — THUẬT TOÁN 1 VS THUẬT TOÁN 2")
-    print(
-        f"Tham số: seed = {seed}, L = {bai_toan['L']:.6f}, gamma = {gamma}, "
-        f"dung sai = {dung_sai:.0e} | TT2: K = {K}, tau = {tau}, delta = {delta:.0e}"
+    # 4. Thuật toán 3.2 của Yan (Inertial Tseng's EG)
+    print("Đang chạy Thuật toán 3.2 của Yan (Inertial Tseng's EG)...")
+    kq_yan2 = thuat_toan_yan_tseng_eg(
+        bai_toan=bai_toan,
+        u0=bai_toan["u0"],
+        tau=0.2,
+        l=0.1,
+        mu=0.70,
+        theta_bar=0.6,
+        he_so_rho=20.0,
+        so_buoc_toi_da=so_buoc_toi_da,
+        dung_sai=dung_sai,
+        u_star=bai_toan["u_star"],
+        luu_quy_dao=False,
+        in_tien_do=20000,
     )
-    print("=" * 84)
-    print(
-        f"{'Thuật toán':<18} | {'Số bước lặp':>12} | "
-        f"{'Thời gian CPU (s)':>17} | {'Sai số cuối':>13} | {'Trạng thái':<11}"
-    )
-    print("-" * 84)
-    print(
-        f"{'Thuật toán 1':<18} | {kq1['so_buoc_lap']:>12d} | "
-        f"{kq1['thoi_gian_cpu']:>17.4f} | {kq1['sai_so_cuoi']:>13.4e} | {trang_thai_1:<11}"
-    )
-    print(
-        f"{'Thuật toán 2':<18} | {kq2['so_buoc_lap']:>12d} | "
-        f"{kq2['thoi_gian_cpu']:>17.4f} | {kq2['sai_so_cuoi']:>13.4e} | {trang_thai_2:<11}"
-    )
-    print("=" * 84)
 
-    # Vẽ và lưu 2 biểu đồ dùng log tự nhiên ln(||u_k - u*||_2) giống Hình 6 và 7 của bài báo
+    print("=" * 88)
+    print("KẾT QUẢ THỰC NGHIỆM — VÍ DỤ 4.4 (n = 1000) — SO SÁNH 4 THUẬT TOÁN")
+    print(
+        f"Tham số: seed = {seed}, L = {bai_toan['L']:.6f}, dung sai = {dung_sai:.0e} | "
+        f"TT2: K = {K}, tau = {tau_fw}, delta = {delta:.0e}"
+    )
+    print("=" * 88)
+    print(
+        f"{'Thuật toán':<24} | {'Số bước lặp':>12} | "
+        f"{'Thời gian (s)':>14} | {'Sai số cuối':>13} | {'Trạng thái':<11}"
+    )
+    print("-" * 88)
+
+    cac_dong = [
+        ("Thuật toán 1", kq1),
+        ("Thuật toán 2", kq2),
+        ("Yan Alg. 3.1 (Subgrad)", kq_yan1),
+        ("Yan Alg. 3.2 (Tseng)", kq_yan2),
+    ]
+    for ten_tt, kq in cac_dong:
+        trang_thai = "ĐÃ HỘI TỤ" if kq["hoi_tu"] else "CHƯA HỘI TỤ"
+        print(
+            f"{ten_tt:<24} | {kq['so_buoc_lap']:>12d} | "
+            f"{kq['thoi_gian_cpu']:>14.4f} | {kq['sai_so_cuoi']:>13.4e} | {trang_thai:<11}"
+        )
+    print("=" * 88)
+
+    # Vẽ và lưu Hình 6 và Hình 7 (thang log tự nhiên giống bài báo)
     thu_muc_ket_qua = THU_MUC_GOC / "results"
     du_lieu_ve = [
         {
@@ -114,6 +149,20 @@ def main():
             "mau": "tab:red",
             "kieu_duong": "--",
         },
+        {
+            "nhan": f"Yan Alg. 3.1 ({kq_yan1['so_buoc_lap']} bước)",
+            "sai_so": kq_yan1["sai_so"],
+            "thoi_gian_lich_su": kq_yan1["thoi_gian_lich_su"],
+            "mau": "tab:green",
+            "kieu_duong": "-.",
+        },
+        {
+            "nhan": f"Yan Alg. 3.2 ({kq_yan2['so_buoc_lap']} bước)",
+            "sai_so": kq_yan2["sai_so"],
+            "thoi_gian_lich_su": kq_yan2["thoi_gian_lich_su"],
+            "mau": "tab:purple",
+            "kieu_duong": ":",
+        },
     ]
 
     duong_dan_buoc = ve_so_sanh_theo_buoc_lap(
@@ -126,13 +175,13 @@ def main():
     duong_dan_thoi_gian = ve_so_sanh_theo_thoi_gian(
         danh_sach_ket_qua=du_lieu_ve,
         dung_sai=dung_sai,
-        tieu_de="Ví dụ 4.4 (n = 1000): So sánh sai số theo thời gian CPU",
+        tieu_de="Ví dụ 4.4 (n = 1000): So sánh sai số theo thời gian thực",
         duong_dan_luu=thu_muc_ket_qua / "example_4_4_n1000_time.png",
         dung_log_tu_nhien=True,
     )
 
-    print(f"Biểu đồ theo số bước lặp đã lưu : {duong_dan_buoc}")
-    print(f"Biểu đồ theo thời gian đã lưu   : {duong_dan_thoi_gian}")
+    print(f"Hình 6 (theo số bước lặp) đã lưu : {duong_dan_buoc}")
+    print(f"Hình 7 (theo thời gian) đã lưu   : {duong_dan_thoi_gian}")
 
 
 if __name__ == "__main__":

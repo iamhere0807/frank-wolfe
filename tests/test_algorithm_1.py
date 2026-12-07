@@ -1,4 +1,4 @@
-"""Các bài kiểm thử tự động (pytest) cho Ví dụ 4.1 và Thuật toán 1."""
+"""Các bài kiểm chứng số (pytest) cho Ví dụ 4.1 và Thuật toán 1."""
 
 from pathlib import Path
 import sys
@@ -90,7 +90,7 @@ def test_mot_buoc_lap_khop_cong_thuc_muc_3_1_1():
 
 
 def test_hoi_tu_vi_du_4_1_va_tinh_chap_nhan_duoc():
-    """Kiểm tra hội tụ, tính chấp nhận được u_k thuộc U và tính đơn điệu Fejér."""
+    """Kiểm chứng số hội tụ, tính chấp nhận được u_k thuộc U và minh họa tính chất Bổ đề 3.5."""
     bai_toan = lay_du_lieu_vi_du_4_1()
     dung_sai = 1e-9
 
@@ -114,7 +114,7 @@ def test_hoi_tu_vi_du_4_1_va_tinh_chap_nhan_duoc():
     for u_k in ket_qua["quy_dao"]:
         assert bai_toan["kiem_tra_thuoc_U"](u_k, sai_so=0.0)
 
-    # Bổ đề 3.5 (tính giảm kiểu Fejér): ||u_{k+1} - u*|| <= ||u_k - u*||
+    # Minh họa thực nghiệm tính chất Bổ đề 3.5 (giảm kiểu Fejér): ||u_{k+1} - u*|| <= ||u_k - u*||
     assert np.all(np.diff(ket_qua["sai_so"]) <= 1e-14)
 
 

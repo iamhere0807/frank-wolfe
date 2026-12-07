@@ -1,4 +1,4 @@
-"""Các bài kiểm thử tự động (pytest) cho geometry.py, Ví dụ 4.5 và Thuật toán 2."""
+"""Các bài kiểm chứng số (pytest) cho geometry.py, Ví dụ 4.2–4.5 và Thuật toán 2."""
 
 from pathlib import Path
 import sys
@@ -146,7 +146,7 @@ def test_toan_tu_O_n_vi_du_4_5_khop_ma_tran_day_du():
 
 
 def test_thuat_toan_2_trung_khop_thuat_toan_1_khi_khong_tang_cuong():
-    """Kiểm tra Định lý 3.22(i): khi rho_k >= tau, Thuật toán 2 trùng khớp tuyệt đối Thuật toán 1."""
+    """Kiểm chứng số tính chất của Định lý 3.22(i) trên các trường hợp thử nghiệm: khi rho_k >= tau, TT2 trùng khớp TT1."""
     # Kiểm tra trên Ví dụ 4.1 (miền hình hộp) với tau rất nhỏ để rho_k >= tau ở mọi bước
     bt_4_1 = lay_du_lieu_vi_du_4_1()
     kq1_box = thuat_toan_frank_wolfe_mot_huong(
@@ -202,7 +202,7 @@ def test_thuat_toan_2_trung_khop_thuat_toan_1_khi_khong_tang_cuong():
 
 
 def test_vong_lap_trong_bo_de_3_10_va_3_12():
-    """Kiểm tra Bổ đề 3.10 (<-G(u_k), p_k^Boost> > 0) và Bổ đề 3.12(ii) (||r_{m+1}|| < ||r_m||)."""
+    """Minh họa thực nghiệm tính chất của Bổ đề 3.10 (<-G(u_k), p_k^Boost> > 0) và Bổ đề 3.12(ii) (||r_{m+1}|| < ||r_m||)."""
     bt_4_5 = lay_du_lieu_vi_du_4_5(n=30)
     u_k = bt_4_5["u0"]
     G_uk = bt_4_5["toan_tu_G"](u_k)
@@ -233,7 +233,7 @@ def test_vong_lap_trong_bo_de_3_10_va_3_12():
 
 
 def test_fejer_va_tinh_chap_nhan_duoc_tren_hinh_hop_va_don_hinh():
-    """Kiểm tra Bổ đề 3.24 (tính đơn điệu Fejér) và mọi u_k^B thuộc U trên cả 2 miền."""
+    """Kiểm chứng số tính chất của Bổ đề 3.24 (giảm Fejér) và mọi u_k^B thuộc U trên 2 miền thử nghiệm."""
     # 1. Miền hình hộp (Ví dụ 4.1) với chế độ tăng cường kích hoạt (tau = 0.9)
     bt_4_1 = lay_du_lieu_vi_du_4_1()
     kq_box = thuat_toan_frank_wolfe_tang_cuong_huong(
@@ -253,7 +253,7 @@ def test_fejer_va_tinh_chap_nhan_duoc_tren_hinh_hop_va_don_hinh():
     assert kq_box["so_lan_tang_cuong"] > 0
     assert kq_box["sai_so_cuoi"] <= 1e-9
     assert len(kq_box["thoi_gian_lich_su"]) == kq_box["so_buoc_lap"] + 1
-    # Bổ đề 3.24: ||u_{k+1}^B - u*|| <= ||u_k^B - u*||
+    # Minh họa thực nghiệm tính chất Bổ đề 3.24: ||u_{k+1}^B - u*|| <= ||u_k^B - u*||
     assert np.all(np.diff(kq_box["sai_so"]) <= 1e-13)
     # Mọi điểm lặp đều thuộc U = [-1, 1]^2
     for u_k in kq_box["quy_dao"]:
@@ -276,7 +276,7 @@ def test_fejer_va_tinh_chap_nhan_duoc_tren_hinh_hop_va_don_hinh():
 
     assert kq_simplex["so_lan_tang_cuong"] > 0
     assert len(kq_simplex["thoi_gian_lich_su"]) == kq_simplex["so_buoc_lap"] + 1
-    # Bổ đề 3.24: ||u_{k+1}^B - u*|| <= ||u_k^B - u*||
+    # Minh họa thực nghiệm tính chất Bổ đề 3.24: ||u_{k+1}^B - u*|| <= ||u_k^B - u*||
     assert np.all(np.diff(kq_simplex["sai_so"]) <= 1e-11)
     # Mọi điểm lặp đều thuộc đơn hình co giãn U
     for u_k in kq_simplex["quy_dao"]:
@@ -406,3 +406,33 @@ def test_vi_du_4_5_chieu_nho():
         assert bt["kiem_tra_thuoc_U"](u_k, sai_so=1e-12)
     for u_k in kq2["quy_dao"]:
         assert bt["kiem_tra_thuoc_U"](u_k, sai_so=1e-12)
+
+
+def test_vi_du_4_4_gia_don_dieu_khong_don_dieu():
+    """Minh họa thực nghiệm tính chất Ví dụ 4.4 (n = 10): G không đơn điệu nhưng giả đơn điệu trên U."""
+    n = 10
+    bt = lay_du_lieu_vi_du_4_4(n=n, seed=42)
+    G = bt["toan_tu_G"]
+
+    # 1. Phản ví dụ tường minh chứng tỏ G KHÔNG đơn điệu trên U = [-0.5, 0.5]^10:
+    #    Chọn u = [0.5, ..., 0.5] và v = 0.5 * u đều thuộc U.
+    u = np.full(n, 0.5, dtype=float)
+    v = 0.5 * u
+    assert bt["kiem_tra_thuoc_U"](u, sai_so=0.0)
+    assert bt["kiem_tra_thuoc_U"](v, sai_so=0.0)
+
+    tich_don_dieu = float(np.dot(G(v) - G(u), v - u))
+    assert tich_don_dieu < 0.0
+
+    # 2. Kiểm chứng số tính giả đơn điệu trên 200 cặp điểm mẫu ngẫu nhiên trong U:
+    #    Mỗi khi <G(u_i), v_i - u_i> >= 0 thì đều phải có <G(v_i), v_i - u_i> >= 0.
+    bo_sinh = np.random.default_rng(2026)
+    so_cap_kiem_chung = 0
+    for _ in range(200):
+        u_mau = bo_sinh.uniform(-0.5, 0.5, size=n)
+        v_mau = bo_sinh.uniform(-0.5, 0.5, size=n)
+        if float(np.dot(G(u_mau), v_mau - u_mau)) >= 0.0:
+            so_cap_kiem_chung = so_cap_kiem_chung + 1
+            assert float(np.dot(G(v_mau), v_mau - u_mau)) >= -1e-12
+
+    assert so_cap_kiem_chung > 0
