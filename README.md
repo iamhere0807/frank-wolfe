@@ -108,7 +108,7 @@ python experiments/run_sensitivity_4_5.py
 Tạo một notebook mới trên Google Colab và chạy lần lượt các ô lệnh sau:
 
 ```python
-!git clone <URL_REPOSITORY_CUA_BAN> frank-wolfe
+!git clone https://github.com/iamhere0807/frank-wolfe
 %cd frank-wolfe
 !pip install -q -r requirements.txt
 !pytest -v
@@ -137,7 +137,7 @@ Tạo một notebook mới trên Google Colab và chạy lần lượt các ô l
 
 | Thuật toán | Code Python: Số bước / Sai số / Thời gian | Bài báo (MATLAB): Hình 1 |
 | :--- | :---: | :---: |
-| Thuật toán 1 | **256 bước** *(257 điểm quỹ đạo)* / $9.72 \times 10^{-10}$ / `0.0129 s` | **257 iterations** *(chỉ số 1-based của MATLAB)* |
+| Thuật toán 1 | **256 bước** *(257 điểm quỹ đạo)* / $9.72 \times 10^{-10}$ / `0.0129 s` | **257 iterations** *(lệch 1 bước so với bài báo, có thể do khác biệt về cách đếm bước lặp)* |
 
 ### Ví dụ 4.2 (Hình hộp $U = [0, a]$, dung sai $10^{-6}$ — Đối chiếu Bảng 1)
 
@@ -164,7 +164,7 @@ Tạo một notebook mới trên Google Colab và chạy lần lượt các ô l
 | **Thuật toán 2** ($K=5, \tau=0.9, \delta=10^{-3}$) | **16,547** / $9.9931 \times 10^{-6}$ / **`31.14 s`** | **18,559** / $9.997 \times 10^{-6}$ / **`8.920 s`** |
 | Konnov (2001) (Armijo) | 8,242 / $9.9875 \times 10^{-6}$ / `107.15 s` | 165,108 / $1.000 \times 10^{-5}$ / `854.518 s` |
 
-*(Cả hai môi trường đều cho thấy Thuật toán 2 giảm ~31.8% số bước lặp so với Thuật toán 1 và đạt thời gian thực nhanh nhất; Konnov Armijo tốn thời gian nhất do phải gọi $G(v)$ nhiều lần trong mỗi bước tìm kiếm đường thẳng.)*
+*(Ghi chú về Konnov ở Ví dụ 4.3: Bài báo gốc không ghi công thức chi tiết của thuật toán Konnov. Dự án cài đặt lại theo sơ đồ tìm cỡ bước Armijo chuẩn nên số bước lặp khác với bài báo — cụ thể code ra `8,242` bước trong khi bài báo ghi `165,108` bước — do đó việc đối chiếu với bài báo chủ yếu chỉ có ý nghĩa về mặt so sánh xu hướng và thời gian chạy tương đối. Tính riêng theo số bước lặp ở Ví dụ 4.3, bản cài đặt Konnov của dự án cho ít bước lặp hơn Thuật toán 2 (`8,242` so với `16,547` bước), nhưng lại chậm nhất về thời gian thực (`107.15 s` so với `31.14 s` của Thuật toán 2) do phải gọi $G(v)$ nhiều lần trong tìm kiếm đường thẳng Armijo.)*
 
 ### Ví dụ 4.4 ($n = 1000$, `seed = 42`, $U = [-0.5, 0.5]^n$, toán tử giả đơn điệu, dung sai $10^{-6}$ — Đối chiếu Bảng 3)
 
@@ -268,7 +268,8 @@ Tạo một notebook mới trên Google Colab và chạy lần lượt các ô l
 - Kiểm chứng dòng $n = 500$ của Bảng 4: văn bản đặt dung sai $10^{-5}$ nhưng Bảng 4 ghi sai số cỡ $9.547 \times 10^{-7}$ (166,101 bước cho TT1). Khi thử chạy TT1 ở $n = 500$ với dung sai $10^{-6}$, code Python ra **166,052 bước** (sai số $9.99 \times 10^{-7}$), xác nhận dòng $n = 500$ trong Bảng 4 đã dừng ở ngưỡng $10^{-6}$.
 
 ### 7.2. Hai điểm không thống nhất nhỏ trong văn bản bài báo gốc
-1. **Ví dụ 4.2**: Phần văn bản trang 15 nhận xét *"Thuật toán 1 cần ít bước lặp hơn thuật toán của Konnov"*, nhưng chính Bảng 1 (trang 16) lại ghi Thuật toán 1 là `22–24` bước còn Konnov (2001) là `12–13` bước — Thuật toán 1 thực chất thắng Konnov về **thời gian CPU** (do không mất chi phí tìm kiếm đường thẳng Armijo). *(Bản tái cài đặt của ta dùng sơ đồ Konnov Armijo chuẩn có `32–36` bước ở Ví dụ 4.2 và `8,242` bước ở Ví dụ 4.3 vì bài báo gốc không viết tường minh công thức Konnov [8], nhưng cả hai đều khẳng định cùng kết luận: Thuật toán 1 và 2 nhanh hơn Konnov rất nhiều về thời gian thực.)*
+1. **Ví dụ 4.2**: Phần văn bản trang 15 nhận xét *"Thuật toán 1 cần ít bước lặp hơn thuật toán của Konnov"*, nhưng chính Bảng 1 (trang 16) lại ghi Thuật toán 1 là `22–24` bước còn Konnov (2001) là `12–13` bước — Thuật toán 1 thực chất thắng Konnov về **thời gian CPU** (do không mất chi phí tìm kiếm đường thẳng Armijo).
+   - *Lưu ý minh bạch về bản cài đặt Konnov (2001)*: Bài báo gốc không ghi công thức chi tiết của thuật toán Konnov. Dự án cài đặt lại theo sơ đồ tìm cỡ bước Armijo chuẩn, nên số bước lặp khác với bài báo (ở Ví dụ 4.2 ra `32–36` bước thay vì `12–13` bước; đặc biệt ở Ví dụ 4.3 code ra `8,242` bước trong khi bài báo ghi `165,108` bước). Do đó, việc đối chiếu Konnov với bài báo chủ yếu chỉ có ý nghĩa về mặt so sánh xu hướng và thời gian chạy tương đối; riêng tính theo số bước lặp ở Ví dụ 4.3, bản cài đặt Konnov của dự án cho ít bước lặp hơn Thuật toán 2 (`8,242` so với `16,547` bước), dù thời gian thực chậm hơn nhiều (`107.15 s` so với `31.14 s`).
 2. **Ví dụ 4.3**: Phần mô tả trang 16 ghi dung sai $\varepsilon = 10^{-6}$, nhưng tiêu đề Bảng 2, Hình 4, Hình 5 và cột sai số cuối ($1.000 \times 10^{-5}$) đều sử dụng **$\varepsilon = 10^{-5}$**. Project dùng $\varepsilon = 10^{-5}$ để khớp với Bảng 2 và Hình 4–5.
 
 ### 7.3. So sánh công bằng chi phí vòng lặp và lợi thế LMO so với phép chiếu
@@ -276,7 +277,7 @@ Tạo một notebook mới trên Google Colab và chạy lần lượt các ô l
 - **Độ phức tạp LMO vs phép chiếu Euclid**:
   - Trên **hình hộp** $[l, r]$: cả LMO (lấy dấu từng tọa độ) và phép chiếu (`clip`) đều tốn $O(n)$.
   - Trên **đơn hình co giãn** $\{u \ge 0 \mid \sum u_i \le n\}$: LMO chỉ cần tìm phần tử nhỏ nhất trong $O(n)$, trong khi phép chiếu Euclid phải sắp xếp vectơ nên tốn $O(n \log n)$. Phương pháp Extragradient cần **2 phép chiếu** mỗi bước, còn Thuật toán 1 & 2 thay phép chiếu thứ nhất bằng LMO $O(n)$.
-  - Ở **Ví dụ 4.5 ($n = 1500$)**, khi toán tử $G(u)$ đã tối ưu xuống $O(n)$ siêu rẻ, chi phí vòng lặp trong bằng Python thuần của Thuật toán 2 làm thời gian thực (`156.78 s`) cao hơn Thuật toán 1 (`103.40 s`) dù số bước lặp ngoài giảm gần một nửa (`387,096` so với `733,608`). Ngược lại, khi đánh giá $G(u)$ tốn kém ($O(n^2)$ như Ví dụ 4.3 và 4.4), Thuật toán 2 thắng rõ rệt cả về số bước lẫn thời gian thực.
+  - Ở **Ví dụ 4.5 ($n = 1500$)**, Thuật toán 2 chậm hơn Thuật toán 1 về thời gian chạy (`156.78 s` so với `103.40 s`) dù số bước lặp ngoài giảm gần một nửa (`387,096` so với `733,608`) — kết quả này **ngược với kết quả trong bài báo** (nơi Thuật toán 2 nhanh hơn Thuật toán 1: `1148.90 s` so với `1387.71 s`). Một **giả thuyết giải thích** (chưa được kiểm chứng thực nghiệm riêng biệt) là do chi phí vòng lặp trong chạy bằng Python thuần cộng với việc phép nhân ma trận ba đường chéo của $G(u)$ đã được tối ưu xuống $O(n)$. Ngược lại, khi đánh giá $G(u)$ tốn kém ($O(n^2)$ như Ví dụ 4.3 và 4.4), Thuật toán 2 nhanh hơn rõ rệt cả về số bước lẫn thời gian thực.
 
 ### 7.4. Chứng minh ngắn Ví dụ 4.4 giả đơn điệu nhưng không đơn điệu & Hạn chế tập ví dụ
 - Trong Ví dụ 4.4, $G(u) = \frac{M u}{1 + \|u\|_2^2}$ với $M = S + 0.1 I_n$ ($S^\top = -S$):
@@ -286,6 +287,7 @@ Tạo một notebook mới trên Google Colab và chạy lần lượt các ô l
   - Phản ví dụ này đã được đưa vào bài test tự động `test_vi_du_4_4_gia_don_dieu_khong_don_dieu` trong `tests/test_algorithm_2.py`.
 - **Nhận xét hạn chế của bộ ví dụ bài báo**: Mặc dù lý thuyết của bài báo nhắm tới bất đẳng thức biến phân **giả đơn điệu**, 3 trong 4 bài toán đa chiều (Ví dụ 4.2, 4.3, 4.5) thực chất đều có toán tử affine **đơn điệu mạnh** (cũng như Ví dụ 4.1 có phần đối xứng $10^{-3} I_2 \succ 0$); chỉ có duy nhất **Ví dụ 4.4** thực sự là giả đơn điệu nhưng không đơn điệu.
 
-### 7.5. Vai trò của bộ kiểm thử `pytest` và đo thời gian thực
+### 7.5. Vai trò của bộ kiểm thử `pytest`, đo thời gian thực và độ lặp lại (reproducibility)
 - Toàn bộ 22 bài test trong thư mục `tests/` đóng vai trò **kiểm chứng số và minh họa thực nghiệm** các tính chất lý thuyết (công thức bước lặp, điều kiện KKT của phép chiếu/LMO, tính chất của Định lý 3.22(i), Bổ đề 3.5, 3.10, 3.12(ii), 3.24) trên các trường hợp thử nghiệm hữu hạn — **không thay thế cho chứng minh toán học tổng quát**.
 - Đo thời gian dùng `time.perf_counter()` (thời gian thực) kết hợp `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1` cho Ví dụ 4.3 và 4.4 giúp loại bỏ nhiễu đồng bộ đa luồng OpenBLAS trên các phép tính vectơ cỡ $n = 1000$.
+- **Độ lặp lại giữa các nền tảng (reproducibility)**: Khi chạy lại mã nguồn trên môi trường Windows với NumPy 2.5, kết quả khớp trong phạm vi sai lệch ±1 bước do khác biệt dấu phẩy động giữa các nền tảng và phiên bản thư viện (ví dụ: ở Ví dụ 4.5 với $n = 500$ cho ra `163,483` bước so với `163,484` bước ghi trong README).
